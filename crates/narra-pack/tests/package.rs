@@ -365,10 +365,10 @@ fn empty_text_references_warn() {
                 r#"<section id="s1"></section>"#,
                 "story.json#/scenes/0/text/ref",
             ),
-            // Whitespace-only scene element (including non-breaking space).
+            // Only Unicode whitespace. Some languages' trim functions keep U+0085.
             (
                 r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
-                "<section id=\"s1\"><p> \t\n&#160; </p></section>",
+                "<section id=\"s1\"><p> \t\n&#160;&#x85;&#x3000; </p></section>",
                 "story.json#/scenes/0/text/ref",
             ),
             // Only void markup, no text.
@@ -411,6 +411,15 @@ fn empty_text_references_warn() {
             );
         }
     }
+
+    // U+FEFF does not have the White_Space property, although some languages trim it.
+    let not_whitespace = with(
+        "text/vi.html",
+        "<p>Mưa<br/><em>rơi</em></p>",
+        "<p>&#xFEFF;</p>",
+    )
+    .check();
+    assert_eq!(not_whitespace.diagnostics, []);
 
     // Visible text alongside a hidden descendant is valid with no warnings.
     let mixed = with(

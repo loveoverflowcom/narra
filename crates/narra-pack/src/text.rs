@@ -17,8 +17,8 @@ pub(crate) struct Target {
     pub in_body: bool,
     /// Whether the element or an ancestor has a `hidden` attribute.
     pub hidden: bool,
-    /// Whether the element contains non-whitespace text outside any `hidden`
-    /// descendant of itself.
+    /// Whether the element contains text other than Unicode `White_Space`, outside
+    /// any `hidden` descendant of itself.
     pub has_text: bool,
 }
 

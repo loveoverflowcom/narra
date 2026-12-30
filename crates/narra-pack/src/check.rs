@@ -134,7 +134,7 @@ impl Package {
                 let message = format!("{path}: element {id:?} is outside <body>");
                 diagnostics.push(Diagnostic::error("text-hidden", location, message));
             } else if kind == RefKind::Text && target.hidden {
-                let message = format!("{path}: element {id:?} is hidden");
+                let message = format!("{path}: element {id:?} or an ancestor is hidden");
                 diagnostics.push(Diagnostic::error("text-hidden", location, message));
             } else if !target.has_text {
                 let message = format!("{path}: element {id:?} has no text");

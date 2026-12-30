@@ -102,7 +102,8 @@ refers to, on a descendant of `body`. An element referred to by `text.ref` MUST
 NOT have a `hidden` attribute on itself or any ancestor; an element referred to
 by `image.altRef` MAY have `hidden` on itself or an ancestor. Every referenced
 element SHOULD contain non-whitespace text that is not inside a `hidden`
-descendant of that element.
+descendant of that element. Whitespace here means characters with the Unicode
+`White_Space` property.
 
 ## 5. Story document
 
