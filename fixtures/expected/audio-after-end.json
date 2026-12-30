@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "out-of-range",
+      "location": "/audio/0/startMs",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": true
+}

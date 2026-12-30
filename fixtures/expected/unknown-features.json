@@ -1,0 +1,62 @@
+{
+  "diagnostics": [
+    {
+      "code": "unknown-field",
+      "location": "/scenes/0/image/focus",
+      "severity": "warning"
+    },
+    {
+      "code": "unknown-field",
+      "location": "/mood",
+      "severity": "warning"
+    },
+    {
+      "code": "unknown-type",
+      "location": "/scenes/0/motion",
+      "severity": "warning"
+    },
+    {
+      "code": "unknown-type",
+      "location": "/scenes/0/fx/0",
+      "severity": "warning"
+    },
+    {
+      "code": "unknown-type",
+      "location": "/scenes/0/text/in",
+      "severity": "warning"
+    },
+    {
+      "code": "unknown-type",
+      "location": "/scenes/0/transition",
+      "severity": "warning"
+    }
+  ],
+  "states": [
+    {
+      "atMs": 0,
+      "state": {
+        "audio": [],
+        "scene": {
+          "fx": [
+            {
+              "amount": 0.5,
+              "type": "grain"
+            }
+          ],
+          "id": "s1",
+          "image": {
+            "altRef": "s1-image",
+            "scale": 1.0,
+            "src": "img/01.webp"
+          },
+          "text": {
+            "in": null,
+            "ref": "s1"
+          }
+        },
+        "timeMs": 0,
+        "transition": null
+      }
+    }
+  ]
+}

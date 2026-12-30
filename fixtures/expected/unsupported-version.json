@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "unsupported-version",
+      "location": "/version",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": false
+}

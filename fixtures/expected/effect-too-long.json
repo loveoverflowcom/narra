@@ -1,0 +1,15 @@
+{
+  "diagnostics": [
+    {
+      "code": "effect-too-long",
+      "location": "/scenes/0/text/in/durationMs",
+      "severity": "error"
+    },
+    {
+      "code": "effect-too-long",
+      "location": "/scenes/0/transition/durationMs",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": true
+}

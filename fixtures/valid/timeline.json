@@ -1,0 +1,85 @@
+{
+  "version": "0.1",
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  },
+  "durationMs": 6000,
+  "scenes": [
+    {
+      "id": "s1",
+      "startMs": 0,
+      "endMs": 2000,
+      "image": {
+        "src": "img/01.webp",
+        "altRef": "s1-image"
+      },
+      "motion": {
+        "type": "zoom",
+        "from": 1,
+        "to": 1.5
+      },
+      "text": {
+        "ref": "s1"
+      },
+      "transition": {
+        "type": "dissolve",
+        "durationMs": 500
+      }
+    },
+    {
+      "id": "s2",
+      "startMs": 2000,
+      "endMs": 4000,
+      "image": {
+        "src": "img/02.webp",
+        "altRef": "s2-image"
+      },
+      "motion": {
+        "type": "zoom",
+        "from": 2,
+        "to": 1
+      },
+      "fx": [
+        {
+          "type": "grain",
+          "amount": 0.25
+        }
+      ],
+      "text": {
+        "ref": "s2",
+        "in": {
+          "type": "blur",
+          "durationMs": 800
+        }
+      },
+      "transition": {
+        "type": "dissolve",
+        "durationMs": 1000
+      }
+    },
+    {
+      "id": "s3",
+      "startMs": 4000,
+      "endMs": 6000,
+      "text": {
+        "ref": "s3",
+        "in": {
+          "type": "blur",
+          "durationMs": 2000
+        }
+      }
+    }
+  ],
+  "audio": [
+    {
+      "src": "audio/music.m4a",
+      "startMs": 0,
+      "gainDb": -12
+    },
+    {
+      "src": "audio/rain.m4a",
+      "startMs": 3000
+    }
+  ]
+}

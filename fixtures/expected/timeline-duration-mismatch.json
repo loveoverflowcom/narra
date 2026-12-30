@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "invalid-timeline",
+      "location": "/durationMs",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": true
+}

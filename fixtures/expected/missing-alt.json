@@ -1,0 +1,29 @@
+{
+  "diagnostics": [
+    {
+      "code": "alt-missing",
+      "location": "/scenes/0/image",
+      "severity": "warning"
+    }
+  ],
+  "states": [
+    {
+      "atMs": 0,
+      "state": {
+        "audio": [],
+        "scene": {
+          "fx": [],
+          "id": "s1",
+          "image": {
+            "altRef": null,
+            "scale": 1.0,
+            "src": "img/01.webp"
+          },
+          "text": null
+        },
+        "timeMs": 0,
+        "transition": null
+      }
+    }
+  ]
+}

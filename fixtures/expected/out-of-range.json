@@ -1,0 +1,40 @@
+{
+  "diagnostics": [
+    {
+      "code": "out-of-range",
+      "location": "/canvas/w",
+      "severity": "error"
+    },
+    {
+      "code": "out-of-range",
+      "location": "/canvas/h",
+      "severity": "error"
+    },
+    {
+      "code": "out-of-range",
+      "location": "/scenes/0/motion/from",
+      "severity": "error"
+    },
+    {
+      "code": "out-of-range",
+      "location": "/scenes/0/motion/to",
+      "severity": "error"
+    },
+    {
+      "code": "out-of-range",
+      "location": "/scenes/0/fx/0/amount",
+      "severity": "error"
+    },
+    {
+      "code": "out-of-range",
+      "location": "/scenes/0/transition/durationMs",
+      "severity": "error"
+    },
+    {
+      "code": "out-of-range",
+      "location": "/audio/0/gainDb",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": false
+}

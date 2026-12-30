@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "duplicate-id",
+      "location": "/scenes/1/id",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": true
+}
