@@ -4,6 +4,7 @@
 
 use std::io::{Cursor, Write};
 
+use narra_core::Severity;
 use narra_pack::{MIMETYPE, PackError, Package};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
@@ -190,10 +191,236 @@ fn package_diagnostics() {
             with("text/en.html", "<br/>", "<br>"),
             vec!["invalid-text text/en.html"],
         ),
+        (
+            with(
+                "text/en.html",
+                r#"<section id="s1">"#,
+                r#"<section id="s1" hidden="hidden">"#,
+            ),
+            vec!["text-hidden story.json#/scenes/0/text/ref"],
+        ),
+        (
+            with(
+                "text/en.html",
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                r#"<section id="s1"></section>"#,
+            ),
+            vec!["text-empty story.json#/scenes/0/text/ref"],
+        ),
     ];
     for (package, expected) in cases {
         assert_eq!(found(&package), expected);
     }
+}
+
+#[test]
+fn hidden_and_out_of_body_text_references_are_errors() {
+    for lang_file in ["text/vi.html", "text/en.html"] {
+        let cases = [
+            // Hidden on the referenced element itself.
+            (
+                r#"<section id="s1">"#,
+                r#"<section id="s1" hidden="hidden">"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Hidden on an ancestor inside <body>.
+            (
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                r#"<section hidden="hidden"><p id="s1">Mưa</p></section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Hidden on <body>.
+            (
+                "<body>",
+                r#"<body hidden="hidden">"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Hidden on <html>.
+            (
+                r#"<html lang="vi">"#,
+                r#"<html lang="vi" hidden="hidden">"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Hidden and empty produces only text-hidden, not a redundant text-empty.
+            (
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                r#"<section id="s1" hidden="hidden"></section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Placed on <title> in <head>.
+            (
+                r#"<title>T</title></head><body><section id="s1">"#,
+                r#"<title id="s1">T</title></head><body><section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Placed on <head>.
+            (
+                r#"<head><meta charset="utf-8"/><title>T</title></head><body><section id="s1">"#,
+                r#"<head id="s1"><meta charset="utf-8"/><title>T</title></head><body><section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Placed on <meta>.
+            (
+                r#"<meta charset="utf-8"/><title>T</title></head><body><section id="s1">"#,
+                r#"<meta id="s1" charset="utf-8"/><title>T</title></head><body><section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Placed on <html>.
+            (
+                r#"<html lang="vi"><head><meta charset="utf-8"/><title>T</title></head><body><section id="s1">"#,
+                r#"<html id="s1" lang="vi"><head><meta charset="utf-8"/><title>T</title></head><body><section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Placed on <body> itself rather than a descendant of <body>.
+            (
+                r#"<body><section id="s1">"#,
+                r#"<body id="s1"><section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Image description placed outside <body>.
+            (
+                r#"<title>T</title></head><body><section id="s1"><p>Mưa<br/><em>rơi</em></p></section><p id="s1-image" hidden="hidden">Mái ngói</p>"#,
+                r#"<title id="s1-image">T</title></head><body><section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                "story.json#/scenes/0/image/altRef",
+            ),
+        ];
+        for (from, to, location) in cases {
+            let checked = with(lang_file, from, to).check();
+            assert!(!checked.is_valid(), "{lang_file}: {to}");
+            assert_eq!(checked.diagnostics.len(), 1, "{lang_file}: {to}");
+            let diagnostic = &checked.diagnostics[0];
+            assert_eq!(diagnostic.severity, Severity::Error);
+            assert_eq!(diagnostic.code, "text-hidden");
+            assert_eq!(diagnostic.location, location);
+            assert!(
+                diagnostic.message.contains(lang_file),
+                "{}",
+                diagnostic.message
+            );
+        }
+    }
+
+    // Both languages hidden reports an error for each language file.
+    let mut both = files();
+    for (path, content) in &mut both {
+        if path.starts_with("text/") {
+            *content = content.replace(
+                r#"<section id="s1">"#,
+                r#"<section id="s1" hidden="hidden">"#,
+            );
+        }
+    }
+    let checked = package(both).check();
+    assert!(!checked.is_valid());
+    assert_eq!(checked.diagnostics.len(), 2);
+    assert!(checked.diagnostics[0].message.contains("text/vi.html"));
+    assert!(checked.diagnostics[1].message.contains("text/en.html"));
+
+    // An image description inside a hidden ancestor is allowed.
+    let hidden_alt_ancestor = with(
+        "text/vi.html",
+        r#"<p id="s1-image" hidden="hidden">Mái ngói</p>"#,
+        r#"<section hidden="hidden"><p id="s1-image">Mái ngói</p></section>"#,
+    )
+    .check();
+    assert!(hidden_alt_ancestor.is_valid());
+    assert_eq!(hidden_alt_ancestor.diagnostics, []);
+
+    // When both altRef and text.ref target the same hidden element, text.ref still fails.
+    let shared_hidden = with(
+        "story.json",
+        r#""text": { "ref": "s1" }"#,
+        r#""text": { "ref": "s1-image" }"#,
+    )
+    .check();
+    assert!(!shared_hidden.is_valid());
+    assert_eq!(
+        shared_hidden
+            .diagnostics
+            .iter()
+            .map(|d| (d.severity, d.code, d.location.as_str()))
+            .collect::<Vec<_>>(),
+        vec![
+            (
+                Severity::Error,
+                "text-hidden",
+                "story.json#/scenes/0/text/ref"
+            ),
+            (
+                Severity::Error,
+                "text-hidden",
+                "story.json#/scenes/0/text/ref"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn empty_text_references_warn() {
+    for lang_file in ["text/vi.html", "text/en.html"] {
+        let cases = [
+            // Completely empty scene element.
+            (
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                r#"<section id="s1"></section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Whitespace-only scene element (including non-breaking space).
+            (
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                "<section id=\"s1\"><p> \t\n&#160; </p></section>",
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Only void markup, no text.
+            (
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                r#"<section id="s1"><p><br/></p></section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Text only inside a hidden descendant.
+            (
+                r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+                r#"<section id="s1"><p hidden="hidden">Mưa</p></section>"#,
+                "story.json#/scenes/0/text/ref",
+            ),
+            // Empty image description.
+            (
+                r#"<p id="s1-image" hidden="hidden">Mái ngói</p>"#,
+                r#"<p id="s1-image" hidden="hidden"></p>"#,
+                "story.json#/scenes/0/image/altRef",
+            ),
+            // Whitespace-only image description.
+            (
+                r#"<p id="s1-image" hidden="hidden">Mái ngói</p>"#,
+                r#"<p id="s1-image" hidden="hidden">   </p>"#,
+                "story.json#/scenes/0/image/altRef",
+            ),
+        ];
+        for (from, to, location) in cases {
+            let checked = with(lang_file, from, to).check();
+            assert!(checked.is_valid(), "{lang_file}: {to}");
+            assert_eq!(checked.diagnostics.len(), 1, "{lang_file}: {to}");
+            let diagnostic = &checked.diagnostics[0];
+            assert_eq!(diagnostic.severity, Severity::Warning);
+            assert_eq!(diagnostic.code, "text-empty");
+            assert_eq!(diagnostic.location, location);
+            assert!(
+                diagnostic.message.contains(lang_file),
+                "{}",
+                diagnostic.message
+            );
+        }
+    }
+
+    // Visible text alongside a hidden descendant is valid with no warnings.
+    let mixed = with(
+        "text/vi.html",
+        r#"<section id="s1"><p>Mưa<br/><em>rơi</em></p></section>"#,
+        r#"<section id="s1"><p>Mưa</p><p hidden="hidden">Ẩn</p></section>"#,
+    )
+    .check();
+    assert!(mixed.is_valid());
+    assert_eq!(mixed.diagnostics, []);
 }
 
 #[test]

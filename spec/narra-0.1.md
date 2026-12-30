@@ -98,7 +98,11 @@ on `meta`, whose value is `utf-8`. An `id` MUST be unique in its document. There
 links or embedded media.
 
 Every text document in a package MUST contain every `id` that the story document
-refers to.
+refers to, on a descendant of `body`. An element referred to by `text.ref` MUST
+NOT have a `hidden` attribute on itself or any ancestor; an element referred to
+by `image.altRef` MAY have `hidden` on itself or an ancestor. Every referenced
+element SHOULD contain non-whitespace text that is not inside a `hidden`
+descendant of that element.
 
 ## 5. Story document
 
@@ -147,10 +151,10 @@ fraction or exponent. Members not marked optional are required.
 | `id` | Unique among scenes; matches `[A-Za-z][A-Za-z0-9_-]*` |
 | `startMs`, `endMs` | The half-open interval [`startMs`, `endMs`) |
 | `image.src` | Optional image, scaled to cover the canvas and centred |
-| `image.altRef` | Optional `id` of the image description in the text document. SHOULD be present |
+| `image.altRef` | Optional `id` of the image description in the text document's `body` (MAY be `hidden`). SHOULD be present |
 | `motion` | Optional image motion |
 | `fx` | Optional list of visual effects, applied in order |
-| `text.ref` | Optional `id` of the scene's text in the text document |
+| `text.ref` | Optional `id` of the scene's text in the text document's `body` (MUST NOT be `hidden`) |
 | `text.in` | Optional effect as the text appears |
 | `transition` | Optional transition from the previous scene into this one |
 
@@ -307,6 +311,8 @@ Validators SHOULD use these codes. A location is a JSON Pointer, prefixed with
 | `invalid-manifest` | error | The manifest breaks section 3 |
 | `invalid-text` | error | A text document breaks section 4 |
 | `text-ref-missing` | error | A text document lacks an `id` the story refers to |
+| `text-hidden` | error | A referenced element is outside `body`, or a `text.ref` target is `hidden` |
+| `text-empty` | warning | A referenced element has no non-whitespace text |
 | `resource-undeclared` | error | The story uses a file that `resources` does not list |
 | `file-unlisted` | warning | A file is in the package but not in the manifest |
 | `non-baseline-media` | warning | Players are not required to support this media type |
