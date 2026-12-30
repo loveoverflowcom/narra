@@ -111,22 +111,35 @@ impl Package {
     fn check_text(
         &self,
         path: &str,
-        references: &BTreeMap<&str, String>,
+        references: &BTreeMap<(&str, RefKind), String>,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         let Some(html) = self.read(path, diagnostics) else {
             return;
         };
-        match text::ids(html) {
-            Ok(ids) => {
-                for (id, location) in references {
-                    if !ids.contains(*id) {
-                        let message = format!("{path} has no element with the id {id:?}");
-                        diagnostics.push(Diagnostic::error("text-ref-missing", location, message));
-                    }
-                }
+        let targets = match text::targets(html) {
+            Ok(targets) => targets,
+            Err(message) => {
+                diagnostics.push(Diagnostic::error("invalid-text", path, message));
+                return;
             }
-            Err(message) => diagnostics.push(Diagnostic::error("invalid-text", path, message)),
+        };
+        for (&(id, kind), location) in references {
+            let Some(target) = targets.get(id) else {
+                let message = format!("{path} has no element with the id {id:?}");
+                diagnostics.push(Diagnostic::error("text-ref-missing", location, message));
+                continue;
+            };
+            if !target.in_body {
+                let message = format!("{path}: element {id:?} is outside <body>");
+                diagnostics.push(Diagnostic::error("text-hidden", location, message));
+            } else if kind == RefKind::Text && target.hidden {
+                let message = format!("{path}: element {id:?} or an ancestor is hidden");
+                diagnostics.push(Diagnostic::error("text-hidden", location, message));
+            } else if !target.has_text {
+                let message = format!("{path}: element {id:?} has no text");
+                diagnostics.push(Diagnostic::warning("text-empty", location, message));
+            }
         }
     }
 }
@@ -169,8 +182,15 @@ fn check_media(manifest: &Manifest, story: &Story, diagnostics: &mut Vec<Diagnos
     }
 }
 
-/// Every text document `id` the story refers to, with one place that does.
-fn text_references(story: &Story) -> BTreeMap<&str, String> {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum RefKind {
+    Alt,
+    Text,
+}
+
+/// Every text document `id` the story refers to, with one place that does for
+/// each role (`text.ref` or `image.altRef`).
+fn text_references(story: &Story) -> BTreeMap<(&str, RefKind), String> {
     let mut references = BTreeMap::new();
     for (index, scene) in story.scenes().iter().enumerate() {
         let at = format!("story.json#/scenes/{index}");
@@ -179,10 +199,14 @@ fn text_references(story: &Story) -> BTreeMap<&str, String> {
             .as_ref()
             .and_then(|image| image.alt_ref.as_deref())
         {
-            references.insert(id, format!("{at}/image/altRef"));
+            references
+                .entry((id, RefKind::Alt))
+                .or_insert_with(|| format!("{at}/image/altRef"));
         }
         if let Some(text) = &scene.text {
-            references.insert(&text.reference, format!("{at}/text/ref"));
+            references
+                .entry((&text.reference, RefKind::Text))
+                .or_insert_with(|| format!("{at}/text/ref"));
         }
     }
     references

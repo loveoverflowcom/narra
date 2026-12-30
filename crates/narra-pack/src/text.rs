@@ -1,6 +1,6 @@
 //! Text documents. See section 4 of the specification.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use roxmltree::{Document, Node};
 
@@ -9,6 +9,18 @@ const BLOCK_PARENTS: &[&str] = &["body", "section", "blockquote"];
 const INLINE_PARENTS: &[&str] = &[
     "h1", "h2", "h3", "p", "span", "em", "strong", "i", "b", "ruby", "rt",
 ];
+
+/// Properties of an element with an `id`, used to check story references.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Target {
+    /// Whether the element is a descendant of `<body>`.
+    pub in_body: bool,
+    /// Whether the element or an ancestor has a `hidden` attribute.
+    pub hidden: bool,
+    /// Whether the element contains text other than Unicode `White_Space`, outside
+    /// any `hidden` descendant of itself.
+    pub has_text: bool,
+}
 
 /// The elements that may contain `element`, or `None` if it is not allowed at all.
 fn parents(element: &str) -> Option<&'static [&'static str]> {
@@ -27,11 +39,19 @@ fn is_void(element: &str) -> bool {
     matches!(element, "meta" | "br" | "hr")
 }
 
-/// Checks a text document and returns its ids, or the first problem found.
+struct Frame<'a, 'input> {
+    node: Node<'a, 'input>,
+    in_body: bool,
+    hidden: bool,
+    has_text: bool,
+    next_child: Option<Node<'a, 'input>>,
+}
+
+/// Checks a text document and returns its `id` targets, or the first problem found.
 ///
 /// Players insert this markup into a page, so whatever is not known to be safe, or
 /// might read differently to an HTML parser, is an error.
-pub(crate) fn ids(html: &str) -> Result<BTreeSet<String>, String> {
+pub(crate) fn targets(html: &str) -> Result<BTreeMap<String, Target>, String> {
     let xml = html
         .strip_prefix(DOCTYPE)
         .ok_or_else(|| format!("must start with {DOCTYPE}"))?;
@@ -42,37 +62,106 @@ pub(crate) fn ids(html: &str) -> Result<BTreeSet<String>, String> {
         }
     }
     let document = Document::parse(xml).map_err(|e| e.to_string())?;
+    let at = |node: Node<'_, '_>, message: String| {
+        let position = document.text_pos_at(node.range().start);
+        format!("line {}: {message}", position.row)
+    };
 
-    let mut ids = BTreeSet::new();
-    for node in document.descendants() {
-        let at = |message: String| {
-            let position = document.text_pos_at(node.range().start);
-            format!("line {}: {message}", position.row)
-        };
-        let parent = node.parent_element().map(|parent| parent.tag_name().name());
-        if node.is_text() && matches!(parent, Some("html" | "head")) {
-            // An HTML parser would move it into the body.
-            if node
-                .text()
-                .is_some_and(|text| !text.trim_ascii().is_empty())
-            {
-                return Err(at("text is not allowed outside <body>".into()));
+    let root = document.root_element();
+    check_element(root, None, xml).map_err(|message| at(root, message))?;
+
+    let mut targets = BTreeMap::new();
+    let root_hidden = root.has_attribute("hidden");
+    if let Some(id) = root.attribute("id") {
+        targets.insert(
+            id.to_owned(),
+            Target {
+                in_body: false,
+                hidden: root_hidden,
+                has_text: false,
+            },
+        );
+    }
+
+    // Walk with an explicit stack so deeply nested input cannot overflow the call stack.
+    let mut stack = vec![Frame {
+        node: root,
+        in_body: false,
+        hidden: root_hidden,
+        has_text: false,
+        next_child: root.first_child(),
+    }];
+
+    while let Some(frame) = stack.last_mut() {
+        if let Some(child) = frame.next_child {
+            frame.next_child = child.next_sibling();
+            let parent_name = frame.node.tag_name().name();
+            if child.is_text() {
+                if matches!(parent_name, "html" | "head") {
+                    // An HTML parser would move it into the body.
+                    if child
+                        .text()
+                        .is_some_and(|text| !text.trim_ascii().is_empty())
+                    {
+                        return Err(at(child, "text is not allowed outside <body>".into()));
+                    }
+                }
+                if child.text().is_some_and(|text| !text.trim().is_empty()) {
+                    frame.has_text = true;
+                }
+            } else if child.is_element() {
+                check_element(child, Some(parent_name), xml)
+                    .map_err(|message| at(child, message))?;
+                let in_body = frame.in_body || parent_name == "body";
+                let hidden = frame.hidden || child.has_attribute("hidden");
+                if let Some(id) = child.attribute("id")
+                    && targets
+                        .insert(
+                            id.to_owned(),
+                            Target {
+                                in_body,
+                                hidden,
+                                has_text: false,
+                            },
+                        )
+                        .is_some()
+                {
+                    return Err(at(
+                        child,
+                        format!("another element already has the id {id:?}"),
+                    ));
+                }
+                stack.push(Frame {
+                    node: child,
+                    in_body,
+                    hidden,
+                    has_text: false,
+                    next_child: child.first_child(),
+                });
             }
-        }
-        if node.is_element() {
-            check_element(node, parent, xml).map_err(at)?;
-            if let Some(id) = node.attribute("id")
-                && !ids.insert(id.to_owned())
+        } else if let Some(finished) = stack.pop() {
+            if let Some(id) = finished.node.attribute("id")
+                && let Some(target) = targets.get_mut(id)
             {
-                return Err(at(format!("another element already has the id {id:?}")));
+                target.has_text = finished.has_text;
+            }
+            if finished.has_text
+                && !finished.node.has_attribute("hidden")
+                && let Some(parent) = stack.last_mut()
+            {
+                parent.has_text = true;
             }
         }
     }
-    let root = document.root_element().children().filter(Node::is_element);
-    if !root.map(|node| node.tag_name().name()).eq(["head", "body"]) {
+
+    let root_elements = root.children().filter(Node::is_element);
+    if !root_elements
+        .map(|node| node.tag_name().name())
+        .eq(["head", "body"])
+    {
         return Err("<html> must contain one <head> and then one <body>".into());
     }
-    Ok(ids)
+    Ok(targets)
 }
 
 fn check_element(node: Node<'_, '_>, parent: Option<&str>, xml: &str) -> Result<(), String> {
