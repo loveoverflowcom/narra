@@ -10,6 +10,10 @@ const INLINE_PARENTS: &[&str] = &[
     "h1", "h2", "h3", "p", "span", "em", "strong", "i", "b", "ruby", "rt",
 ];
 
+/// Most attributes in one tag before the document is refused unparsed. No element may
+/// have more than five; the slack keeps the clearer message for ordinary mistakes.
+const MAX_ATTRIBUTES: usize = 64;
+
 /// Properties of an element with an `id`, used to check story references.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Target {
@@ -39,6 +43,43 @@ fn is_void(element: &str) -> bool {
     matches!(element, "meta" | "br" | "hr")
 }
 
+/// Refuses tags whose cost to the XML parser is not proportional to their size.
+///
+/// The parser compares each attribute with the others in its tag, and copies every
+/// namespace in scope for each element that declares one. A small document could
+/// otherwise take minutes or gigabytes before [`check_element`] sees it.
+fn check_tags(xml: &str) -> Result<(), String> {
+    let mut rest = xml;
+    while let Some(start) = rest.find('<') {
+        rest = &rest[start + 1..];
+        let mut attributes = 0;
+        // A `>` inside quotes does not end the tag. The parser reports unclosed tags.
+        while let Some(end) = rest.find(['>', '"', '\'']) {
+            let error = |message: String| {
+                let line = xml[..xml.len() - rest.len()].matches('\n').count() + 1;
+                Err(format!("line {line}: {message}"))
+            };
+            if rest[..end].contains("xmlns") {
+                return error("namespaces are not allowed".into());
+            }
+            let (delimiter, after) = rest[end..].split_at(1);
+            if delimiter == ">" {
+                rest = after;
+                break;
+            }
+            attributes += 1;
+            if attributes > MAX_ATTRIBUTES {
+                return error(format!("a tag has more than {MAX_ATTRIBUTES} attributes"));
+            }
+            let Some((_, after)) = after.split_once(delimiter) else {
+                return Ok(());
+            };
+            rest = after;
+        }
+    }
+    Ok(())
+}
+
 struct Frame<'a, 'input> {
     node: Node<'a, 'input>,
     in_body: bool,
@@ -61,6 +102,7 @@ pub(crate) fn targets(html: &str) -> Result<BTreeMap<String, Target>, String> {
             return Err(format!("{markup:?} is not allowed"));
         }
     }
+    check_tags(xml)?;
     let document = Document::parse(xml).map_err(|e| e.to_string())?;
     let at = |node: Node<'_, '_>, message: String| {
         let position = document.text_pos_at(node.range().start);

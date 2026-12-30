@@ -477,6 +477,31 @@ fn unsafe_or_ambiguous_text_is_rejected() {
 }
 
 #[test]
+fn text_that_is_slow_to_parse_is_refused_before_parsing() {
+    let attributes: String = (0..65).map(|i| format!(" a{i}='>'")).collect();
+    let cases = [
+        (
+            format!("\n<p{attributes}>x</p>"),
+            "line 2: a tag has more than 64 attributes",
+        ),
+        (
+            "<p>\n<b id=\"a>\" xmlns:x=\"u\">x</b></p>".into(),
+            "line 2: namespaces are not allowed",
+        ),
+    ];
+    for (body, message) in cases {
+        let checked = with("text/en.html", BODY, &format!("{BODY}{body}")).check();
+        assert_eq!(checked.diagnostics.len(), 1, "{body}");
+        assert_eq!(checked.diagnostics[0].code, "invalid-text");
+        assert_eq!(checked.diagnostics[0].message, message);
+    }
+
+    // Quotes and the word itself are ordinary text outside a tag.
+    let text = with("text/en.html", "Mưa", "\"xmlns\" > ' xmlns=\"u\"");
+    assert_eq!(found(&text), [""; 0]);
+}
+
+#[test]
 fn deeply_nested_text_does_not_overflow_the_stack() {
     let depth = 100_000;
     let body = "<section>".repeat(depth) + &"</section>".repeat(depth);

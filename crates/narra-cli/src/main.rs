@@ -2,6 +2,7 @@
 
 use std::{
     error::Error,
+    fmt::Display,
     fs::{self, File},
     io::{BufReader, Cursor},
     path::{Path, PathBuf},
@@ -52,7 +53,7 @@ fn main() -> ExitCode {
     match run(Cli::parse().command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("error: {error}");
+            eprintln!("error: {}", printable(error));
             ExitCode::FAILURE
         }
     }
@@ -94,7 +95,7 @@ fn run(command: Command) -> Result<(), Box<dyn Error>> {
 fn check(package: &Package) -> Result<(Checked, Story), Box<dyn Error>> {
     let mut checked = package.check();
     for diagnostic in &checked.diagnostics {
-        eprintln!("{diagnostic}");
+        eprintln!("{}", printable(diagnostic));
     }
     let errors = checked
         .diagnostics
@@ -111,10 +112,10 @@ fn summarize(package: &Package, checked: &Checked, story: &Story) {
     let canvas = story.canvas();
     println!("format    {}", story.version());
     if let Some(manifest) = &checked.manifest {
-        println!("title     {}", manifest.metadata.title);
+        println!("title     {}", printable(&manifest.metadata.title));
         for (_, link) in manifest.text_links() {
             if let Some(language) = &link.language {
-                println!("text      {language} {}", link.href);
+                println!("text      {} {}", printable(language), link.href);
             }
         }
     }
@@ -128,6 +129,20 @@ fn summarize(package: &Package, checked: &Checked, story: &Story) {
     for (path, content) in package.files() {
         println!("  {:>8}  {path}", content.len());
     }
+}
+
+/// Text from a package, safe to print. Raw control characters could rewrite what the
+/// terminal shows or fake a line of output, and bidirectional ones could reorder it.
+fn printable(text: impl Display) -> String {
+    let mut printable = String::new();
+    for c in text.to_string().chars() {
+        if c.is_control() || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}') {
+            printable.extend(c.escape_default());
+        } else {
+            printable.push(c);
+        }
+    }
+    printable
 }
 
 fn load(path: &Path) -> Result<Package, Box<dyn Error>> {
@@ -174,6 +189,6 @@ fn default_output(source: &Path) -> Result<PathBuf, Box<dyn Error>> {
     Ok(name.into())
 }
 
-fn in_file(path: &Path, error: &dyn std::fmt::Display) -> Box<dyn Error> {
+fn in_file(path: &Path, error: &dyn Display) -> Box<dyn Error> {
     format!("{}: {error}", path.display()).into()
 }
