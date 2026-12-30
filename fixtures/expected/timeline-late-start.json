@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "invalid-timeline",
+      "location": "/scenes/0/startMs",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": true
+}

@@ -1,0 +1,30 @@
+{
+  "diagnostics": [
+    {
+      "code": "invalid-path",
+      "location": "/scenes/0/image/src",
+      "severity": "error"
+    },
+    {
+      "code": "invalid-path",
+      "location": "/scenes/1/image/src",
+      "severity": "error"
+    },
+    {
+      "code": "invalid-path",
+      "location": "/scenes/2/image/src",
+      "severity": "error"
+    },
+    {
+      "code": "invalid-path",
+      "location": "/scenes/3/image/src",
+      "severity": "error"
+    },
+    {
+      "code": "invalid-path",
+      "location": "/scenes/4/image/src",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": false
+}

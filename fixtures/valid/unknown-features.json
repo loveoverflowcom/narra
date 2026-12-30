@@ -1,0 +1,46 @@
+{
+  "version": "0.1",
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  },
+  "durationMs": 1000,
+  "scenes": [
+    {
+      "id": "s1",
+      "startMs": 0,
+      "endMs": 1000,
+      "image": {
+        "src": "img/01.webp",
+        "altRef": "s1-image",
+        "focus": {
+          "x": 0.5
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "degrees": 15
+      },
+      "fx": [
+        {
+          "type": "x-snow"
+        },
+        {
+          "type": "grain",
+          "amount": 0.5
+        }
+      ],
+      "text": {
+        "ref": "s1",
+        "in": {
+          "type": "typewriter"
+        }
+      },
+      "transition": {
+        "type": "wipe",
+        "angle": 90
+      }
+    }
+  ],
+  "mood": "calm"
+}

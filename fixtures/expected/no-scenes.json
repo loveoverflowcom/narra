@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "out-of-range",
+      "location": "/scenes",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": false
+}

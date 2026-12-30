@@ -2,10 +2,10 @@
 
 **Định dạng mở cho truyện ngắn theo từng cảnh: xem như phim, đọc như sách.**
 
-> *Narra is an open, text-first format for short scene-based stories. One `.narra` file holds real text, still images, music and a timeline, and can be watched, read or studied. The reference implementation is planned in Rust, with players for web and mobile.*
+> *Narra is an open, text-first format for short scene-based stories. One `.narra` file holds real text, still images, music and a timeline, and can be watched, read or studied. The reference implementation is in Rust; players for web and mobile are planned.*
 
 > [!NOTE]
-> Dự án đang ở giai đoạn thiết kế, chưa có code. Mọi thứ dưới đây là bản phác thảo cho 0.1 và có thể thay đổi.
+> Đặc tả 0.1 đang là bản nháp và có thể thay đổi. Đã có công cụ dòng lệnh để đóng gói và kiểm tra file, chưa có trình phát.
 
 ## Vì sao cần Narra?
 
@@ -19,6 +19,20 @@ Narra giữ chữ là chữ. Hình, nhạc và hiệu ứng đi kèm theo thời
 | `read` | Cuộn để đọc, không phụ thuộc thời gian |
 | `study` | Chạm để đi tiếp, có câu hỏi và ẩn bớt chữ |
 
+## Dùng thử
+
+Cần [Rust](https://rustup.rs) bản stable mới nhất.
+
+```bash
+cargo run -p narra-cli -- pack examples/mua-01
+```
+
+```bash
+cargo run -p narra-cli -- inspect mua-01.narra
+```
+
+Lệnh đầu kiểm tra [truyện mẫu](examples/README.md) và tạo `mua-01.narra`. Lệnh sau in nội dung của file; thêm `--at 4300` để xem trạng thái ở giây 4,3.
+
 ## Bên trong một file `.narra`
 
 File `.narra` là một gói ZIP, xây trên cấu trúc `manifest.json` của Readium Web Publication. Narra bổ sung `story.json` để mô tả timeline.
@@ -28,10 +42,9 @@ mua-01.narra
 ├── mimetype            application/vnd.narra+zip (file đầu tiên, không nén)
 ├── manifest.json       tên, tác giả, danh sách tài nguyên
 ├── story.json          cảnh, thời lượng, chuyển động, hiệu ứng
-├── text/vi.html        toàn bộ phần chữ
+├── text/vi.html        toàn bộ phần chữ, mỗi ngôn ngữ một file
 ├── img/01.webp
-├── audio/music.m4a
-└── fonts/serif.woff2
+└── audio/music.m4a
 ```
 
 Ví dụ `story.json` với một cảnh:
@@ -39,7 +52,6 @@ Ví dụ `story.json` với một cảnh:
 ```json
 {
   "version": "0.1",
-  "id": "mua-01",
   "canvas": { "w": 1080, "h": 1920 },
   "durationMs": 3000,
   "scenes": [
@@ -47,16 +59,18 @@ Ví dụ `story.json` với một cảnh:
       "id": "s1",
       "startMs": 0,
       "endMs": 3000,
-      "image": "img/01.webp",
+      "image": { "src": "img/01.webp", "altRef": "s1-image" },
       "motion": { "type": "zoom", "from": 1, "to": 1.06 },
       "fx": [{ "type": "grain", "amount": 0.3 }],
-      "text": { "ref": "text/vi.html#s1", "in": "blur" },
-      "transition": { "type": "dissolve", "ms": 600 }
+      "text": { "ref": "s1", "in": { "type": "blur", "durationMs": 800 } },
+      "transition": { "type": "dissolve", "durationMs": 600 }
     }
   ],
   "audio": [{ "src": "audio/music.m4a", "startMs": 0, "gainDb": -12 }]
 }
 ```
+
+`story.json` không chứa câu chữ nào: `ref` và `altRef` trỏ tới `id` trong file chữ. Vì vậy dịch truyện chỉ cần thêm một file HTML. Luật đầy đủ nằm trong [đặc tả 0.1](spec/narra-0.1.md).
 
 **Codec**
 
@@ -76,32 +90,30 @@ Ví dụ `story.json` với một cảnh:
 5. **Lõi thuần logic.** `narra-core` không đụng tới file, mạng, đồng hồ hay codec.
 6. **Chung một bộ kiểm thử.** Mọi trình phát phải cho kết quả khớp với các file mẫu.
 
-## Cấu trúc repo dự kiến
+## Cấu trúc repo
 
 ```text
 narra/
 ├── spec/               đặc tả định dạng
-├── schema/             JSON Schema
+├── schema/             JSON Schema cho story.json
 ├── fixtures/           file mẫu đúng, file mẫu lỗi, kết quả mong đợi
+├── examples/           truyện mẫu
 ├── crates/
 │   ├── narra-core      kiểu dữ liệu, kiểm tra, state_at(t)
-│   ├── narra-pack      đọc và ghi gói .narra
-│   ├── narra-cli       lệnh pack, validate, inspect
-│   ├── narra-wasm      cầu nối web (wasm-bindgen)
-│   └── narra-ffi       cầu nối iOS và Android (UniFFI)
-└── players/
-    └── web/            trình phát tham chiếu, TypeScript + HTML/CSS
+│   ├── narra-pack      đọc, ghi và kiểm tra gói .narra
+│   └── narra-cli       lệnh pack, validate, inspect
+├── docs/               kiến trúc, quyết định, lộ trình
+└── .agents/skills/     quy trình làm việc cho AI agent
 ```
 
-## Lộ trình
+`narra-wasm`, `narra-ffi` và `players/web` sẽ được thêm khi bắt đầu làm.
 
-- [ ] Đặc tả 0.1, JSON Schema, `narra-core` và file mẫu
-- [ ] `narra-pack` và `narra-cli`: một lệnh tạo ra file `.narra`
-- [ ] `narra-wasm` và trình phát web trên Chrome, Safari, Firefox
-- [ ] App mẫu iOS và Android dùng WebView, mở được file khi không có mạng
-- [ ] `narra-ffi` và trình phát native, nếu WebView không đủ mượt
+## Tài liệu
 
-Chưa làm trong 0.1: phát trực tiếp, DRM, trình soạn thảo và bộ vẽ GPU riêng.
+- [Tầm nhìn](docs/vision.md) và [lộ trình](docs/roadmap.md)
+- [Kiến trúc](docs/architecture.md) và [các quyết định, câu hỏi còn mở](docs/decisions/README.md)
+- [Kiểm thử](docs/testing.md), [hiệu năng](docs/performance.md), [phiên bản](docs/versioning.md)
+- [Đóng góp](CONTRIBUTING.md)
 
 ## Giấy phép
 

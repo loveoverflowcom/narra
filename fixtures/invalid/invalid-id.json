@@ -1,0 +1,22 @@
+{
+  "version": "0.1",
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  },
+  "durationMs": 1000,
+  "scenes": [
+    {
+      "id": "1s",
+      "startMs": 0,
+      "endMs": 1000,
+      "image": {
+        "src": "img/01.webp",
+        "altRef": "s1#image"
+      },
+      "text": {
+        "ref": "text/vi.html#s1"
+      }
+    }
+  ]
+}

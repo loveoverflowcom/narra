@@ -1,0 +1,47 @@
+{
+  "diagnostics": [],
+  "states": [
+    {
+      "atMs": 0,
+      "state": {
+        "audio": [],
+        "scene": {
+          "fx": [],
+          "id": "s1",
+          "image": null,
+          "text": null
+        },
+        "timeMs": 0,
+        "transition": null
+      }
+    },
+    {
+      "atMs": 500,
+      "state": {
+        "audio": [],
+        "scene": {
+          "fx": [],
+          "id": "s1",
+          "image": null,
+          "text": null
+        },
+        "timeMs": 500,
+        "transition": null
+      }
+    },
+    {
+      "atMs": 1000,
+      "state": {
+        "audio": [],
+        "scene": {
+          "fx": [],
+          "id": "s1",
+          "image": null,
+          "text": null
+        },
+        "timeMs": 1000,
+        "transition": null
+      }
+    }
+  ]
+}

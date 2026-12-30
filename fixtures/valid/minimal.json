@@ -1,0 +1,15 @@
+{
+  "version": "0.1",
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  },
+  "durationMs": 1000,
+  "scenes": [
+    {
+      "id": "s1",
+      "startMs": 0,
+      "endMs": 1000
+    }
+  ]
+}

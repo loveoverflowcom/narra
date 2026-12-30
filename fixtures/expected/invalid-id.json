@@ -1,0 +1,20 @@
+{
+  "diagnostics": [
+    {
+      "code": "invalid-id",
+      "location": "/scenes/0/id",
+      "severity": "error"
+    },
+    {
+      "code": "invalid-id",
+      "location": "/scenes/0/image/altRef",
+      "severity": "error"
+    },
+    {
+      "code": "invalid-id",
+      "location": "/scenes/0/text/ref",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": false
+}

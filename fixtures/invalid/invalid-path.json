@@ -1,0 +1,55 @@
+{
+  "version": "0.1",
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  },
+  "durationMs": 5000,
+  "scenes": [
+    {
+      "id": "s1",
+      "startMs": 0,
+      "endMs": 1000,
+      "image": {
+        "src": "../01.webp",
+        "altRef": "alt"
+      }
+    },
+    {
+      "id": "s2",
+      "startMs": 1000,
+      "endMs": 2000,
+      "image": {
+        "src": "/img/01.webp",
+        "altRef": "alt"
+      }
+    },
+    {
+      "id": "s3",
+      "startMs": 2000,
+      "endMs": 3000,
+      "image": {
+        "src": "https://example.com/01.webp",
+        "altRef": "alt"
+      }
+    },
+    {
+      "id": "s4",
+      "startMs": 3000,
+      "endMs": 4000,
+      "image": {
+        "src": "img//01.webp",
+        "altRef": "alt"
+      }
+    },
+    {
+      "id": "s5",
+      "startMs": 4000,
+      "endMs": 5000,
+      "image": {
+        "src": "img/mưa.webp",
+        "altRef": "alt"
+      }
+    }
+  ]
+}

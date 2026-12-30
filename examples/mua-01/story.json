@@ -1,0 +1,46 @@
+{
+  "version": "0.1",
+  "canvas": { "w": 1080, "h": 1920 },
+  "durationMs": 16000,
+  "scenes": [
+    {
+      "id": "s1",
+      "startMs": 0,
+      "endMs": 4000,
+      "image": { "src": "img/01.webp", "altRef": "s1-image" },
+      "motion": { "type": "zoom", "from": 1, "to": 1.06 },
+      "fx": [{ "type": "grain", "amount": 0.3 }],
+      "text": { "ref": "s1", "in": { "type": "blur", "durationMs": 800 } },
+      "transition": { "type": "dissolve", "durationMs": 1000 }
+    },
+    {
+      "id": "s2",
+      "startMs": 4000,
+      "endMs": 8000,
+      "image": { "src": "img/02.webp", "altRef": "s2-image" },
+      "motion": { "type": "zoom", "from": 1.06, "to": 1 },
+      "fx": [{ "type": "grain", "amount": 0.3 }],
+      "text": { "ref": "s2", "in": { "type": "blur", "durationMs": 800 } },
+      "transition": { "type": "dissolve", "durationMs": 600 }
+    },
+    {
+      "id": "s3",
+      "startMs": 8000,
+      "endMs": 12000,
+      "image": { "src": "img/03.webp", "altRef": "s3-image" },
+      "motion": { "type": "zoom", "from": 1, "to": 1.08 },
+      "text": { "ref": "s3", "in": { "type": "blur", "durationMs": 800 } },
+      "transition": { "type": "dissolve", "durationMs": 600 }
+    },
+    {
+      "id": "s4",
+      "startMs": 12000,
+      "endMs": 16000,
+      "image": { "src": "img/04.webp", "altRef": "s4-image" },
+      "motion": { "type": "zoom", "from": 1.1, "to": 1 },
+      "text": { "ref": "s4", "in": { "type": "blur", "durationMs": 1200 } },
+      "transition": { "type": "dissolve", "durationMs": 1200 }
+    }
+  ],
+  "audio": [{ "src": "audio/music.m4a", "startMs": 0, "gainDb": -12 }]
+}

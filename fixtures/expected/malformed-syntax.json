@@ -1,0 +1,10 @@
+{
+  "diagnostics": [
+    {
+      "code": "malformed",
+      "location": "",
+      "severity": "error"
+    }
+  ],
+  "schemaAccepts": false
+}

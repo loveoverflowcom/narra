@@ -1,0 +1,25 @@
+{
+  "@context": "https://readium.org/webpub-manifest/context.jsonld",
+  "metadata": {
+    "title": { "vi": "Mưa", "en": "Rain" },
+    "author": "Narra",
+    "language": ["vi", "en"]
+  },
+  "readingOrder": [
+    {
+      "href": "text/vi.html",
+      "type": "text/html",
+      "language": "vi",
+      "alternate": [
+        { "href": "text/en.html", "type": "text/html", "language": "en" }
+      ]
+    }
+  ],
+  "resources": [
+    { "href": "img/01.webp", "type": "image/webp", "width": 720, "height": 1280 },
+    { "href": "img/02.webp", "type": "image/webp", "width": 720, "height": 1280 },
+    { "href": "img/03.webp", "type": "image/webp", "width": 720, "height": 1280 },
+    { "href": "img/04.webp", "type": "image/webp", "width": 720, "height": 1280 },
+    { "href": "audio/music.m4a", "type": "audio/mp4" }
+  ]
+}

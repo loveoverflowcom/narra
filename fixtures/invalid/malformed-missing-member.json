@@ -1,0 +1,11 @@
+{
+  "version": "0.1",
+  "durationMs": 1000,
+  "scenes": [
+    {
+      "id": "s1",
+      "startMs": 0,
+      "endMs": 1000
+    }
+  ]
+}
